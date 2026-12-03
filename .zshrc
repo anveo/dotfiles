@@ -15,6 +15,15 @@ fi
 export DOTFILES=${DOTFILES:-$HOME/dotfiles}
 export XDG_CONFIG_HOME="$HOME/.config"
 
+# Ghostty injects its shell integration only into the zsh it spawns, so a
+# re-exec'd zsh (`exec zsh`, e.g. from updatevm) would lose it and the tab
+# title would stick on the last command. Sourcing it again is a no-op when
+# Ghostty already did (it checks _ghostty_state). Skipped inside tmux, which
+# never had it and owns the outer title there.
+if [[ -n $GHOSTTY_RESOURCES_DIR && -z $TMUX ]]; then
+  source "$GHOSTTY_RESOURCES_DIR/shell-integration/zsh/ghostty-integration"
+fi
+
 # Put Homebrew on PATH first: antidote calls `zsh` by name, and on Linux/WSL
 # that zsh may only exist under linuxbrew.
 if [[ -x /home/linuxbrew/.linuxbrew/bin/brew ]]; then
