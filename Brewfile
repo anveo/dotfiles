@@ -68,6 +68,8 @@ brew "gh"
 brew "git"
 # Syntax-highlighting pager for git and diff output
 brew "git-delta"
+# Git extension for versioning large files
+brew "git-lfs"
 # Render markdown on the CLI
 brew "glow"
 # Tool for glamorous shell scripts
@@ -153,7 +155,7 @@ brew "ripgrep"
 # Substitute for classic 'make' tool with autoconf/automake functionality
 brew "scons"
 # Static analysis and lint tool, for (ba)sh scripts
-brew "shellcheck"
+brew "shellcheck", link: false
 # SQL linter and auto-formatter for Humans
 brew "sqlfluff"
 # Crypto and x509 Swiss-Army-Knife
@@ -222,7 +224,9 @@ cask "claudoscope"
 cask "espanso"
 # Web browser
 cask "firefox"
+# Fira Code patched with Nerd Fonts developer icons
 cask "font-fira-code-nerd-font"
+# JetBrains Mono patched with Nerd Fonts developer icons
 cask "font-jetbrains-mono-nerd-font"
 # Set of tools to manage resources and applications hosted on Google Cloud
 cask "gcloud-cli"
