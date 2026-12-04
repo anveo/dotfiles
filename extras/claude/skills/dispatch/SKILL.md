@@ -33,7 +33,7 @@ That script is what assigns ports, hostname, and database to a new checkout, so 
 
 Branch mode is not merely worktrees-being-unnecessary. Where a repo's files are symlinked into a live environment — an editor config into `~/.config`, a shell rc into `$HOME` — a worktree is actively wrong: edits land in a copy nothing is reading, and the change appears to have no effect.
 
-It is also single-issue by construction, since one checkout holds one branch. Given several identifiers in branch mode, say so and ask which one to take.
+It is also single-issue by construction, since one checkout holds one branch. Given several identifiers in branch mode, say so and offer both ways forward: take one of them now, or re-run with `--worktree` (below) to dispatch them all in parallel. Recommend `--worktree` when the issues are independent of each other.
 
 **Overriding the default.** `--worktree` and `--branch` force a mode for the whole invocation and beat the `bin/worktree-setup` test. Both at once is an error — ask which was meant. The flags are positional-agnostic (`/dispatch --worktree DOT-30` and `/dispatch DOT-30 --worktree` are the same), and anything that is not a flag is an identifier.
 
