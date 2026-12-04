@@ -23,10 +23,10 @@ mkdir -p ~/Documents/Screenshots
 defaults write com.apple.screencapture location ~/Documents/Screenshots
 
 # Disable Spotlight keyboard shortcuts (Keyboard > Keyboard Shortcuts > Spotlight)
-# 64 = Show Spotlight search (^⌘Space), 65 = Show Finder search window (⌥⌘Space)
+# 64 = Show Spotlight search (⌘Space), 65 = Show Finder search window (⌥⌘Space)
 # value block preserves the key binding so only the enabled flag is flipped
 defaults write com.apple.symbolichotkeys AppleSymbolicHotKeys -dict-add 64 \
-  '{ enabled = 0; value = { parameters = (32, 49, 1310720); type = standard; }; }'
+  '{ enabled = 0; value = { parameters = (32, 49, 1048576); type = standard; }; }'
 defaults write com.apple.symbolichotkeys AppleSymbolicHotKeys -dict-add 65 \
   '{ enabled = 0; value = { parameters = (32, 49, 1572864); type = standard; }; }'
 # Reload the symbolic hotkeys service so the change takes effect without logout
