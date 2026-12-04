@@ -46,6 +46,10 @@ bindkey -e
 # the plugin bundle below (see zsh/compinit.zsh).
 if [[ -n "$HOMEBREW_PREFIX" ]]; then
   FPATH=$HOMEBREW_PREFIX/share/zsh/site-functions:$FPATH
+  # Keg-only formulae are not linked into the shared site-functions above.
+  if [[ -d "$HOMEBREW_PREFIX/opt/rustup/share/zsh/site-functions" ]]; then
+    fpath=("$HOMEBREW_PREFIX/opt/rustup/share/zsh/site-functions" $fpath)
+  fi
 fi
 
 # Add Docker completions if they exist

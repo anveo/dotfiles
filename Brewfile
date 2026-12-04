@@ -152,6 +152,8 @@ brew "qcachegrind"
 brew "rdap"
 # Search tool like grep and The Silver Searcher
 brew "ripgrep"
+# Rust toolchain installer (keg-only; bash/paths adds it to PATH)
+brew "rustup"
 # Substitute for classic 'make' tool with autoconf/automake functionality
 brew "scons"
 # Static analysis and lint tool, for (ba)sh scripts
