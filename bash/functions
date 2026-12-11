@@ -745,8 +745,9 @@ wta() {
     # different session than the one it just created a window in.
     local win
     win=$(tmux new-window -d -P -F '#{window_id}' -n "$ticket" -c "$dest") || return
-    # Flags a window gone quiet: as close as tmux gets to "that agent finished".
-    tmux set-option -w -t "$win" monitor-silence 60
+    # No monitor-silence here: the tmux-claude-state hook marks the window with
+    # what its session is actually doing (working, waiting on you, done), which
+    # a silence timer could only guess at.
     # Start the session in the window rather than leaving an empty shell. An
     # empty window makes "go over there and start claude" the expensive option
     # and carrying on in the dispatching session the cheap one, which is how a

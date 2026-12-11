@@ -156,9 +156,14 @@ Qualify the target with the session (`monicur:=APP-191`) or use the window id
 (`@23`). A bare `=NAME` resolves only within the *current* session, and an agent's
 shell is routinely attached to a different one.
 
-Windows get `monitor-silence 60`, so the status bar flags one that has gone quiet
-— as close as tmux gets to "that agent finished, or is stuck". `prefix w` lists
-every prepared runway with what is running in it.
+The status bar shows each Claude session's state as a glyph before its window
+name: a cog while it works, an orange bell when it is blocked on you (permission
+prompt, question, plan approval), a green check when its turn is over, a red
+warning if the turn died, and a moon for a session nobody has prompted yet. The
+`tmux-claude-state` hook sets the window option `@claude_state` on each event
+and `.tmux.conf` draws it; a window with no Claude session shows no glyph. A
+session shows nothing until its first hook event after the hook was installed.
+`prefix w` lists every prepared runway with what is running in it.
 
 **Do not nest tmux sessions.** Overmind already runs a private tmux server per
 instance (`-L overmind-<title>-<hash>`), invisible to `tmux ls` and prone to

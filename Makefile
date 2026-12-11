@@ -34,6 +34,7 @@ check:
 	@echo "Claude hooks..."
 	python3 extras/claude/hooks/runway-write-guard-test
 	python3 extras/claude/hooks/runway-callsign-test
+	python3 extras/claude/hooks/tmux-claude-state-test
 	@echo "doctor: Claude hook commands..."
 	bash test/doctor_claude_hooks_test.sh
 	@echo "awdl guard..."

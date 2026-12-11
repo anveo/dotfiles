@@ -29,6 +29,13 @@ WANTED = [
     # (event, matcher or None, hook name)
     ("PreToolUse", "Bash|Edit|Write|NotebookEdit", "runway-write-guard"),
     ("SessionStart", None, "runway-callsign"),
+    # tmux-claude-state reads the event name itself, so one script serves every
+    # event that changes what a session is doing. Notification is unfiltered
+    # here; the script ignores the types that are not a block.
+    *[(event, None, "tmux-claude-state") for event in (
+        "SessionStart", "UserPromptSubmit", "PreToolUse", "PostToolUse",
+        "PostToolUseFailure", "Notification", "Stop", "StopFailure", "SessionEnd",
+    )],
 ]
 RETIRED = [os.path.join(hooks_dir, "worktree-guard")]
 
@@ -82,14 +89,14 @@ for event, matcher, name in WANTED:
     command = os.path.join(hooks_dir, name)
     entries = hooks.setdefault(event, [])
     if any(h.get("command") == command for e in entries for h in e.get("hooks", [])):
-        print(f"{name} already registered in {settings_path}")
+        print(f"{name} already registered for {event} in {settings_path}")
         continue
     entry = {"hooks": [{"type": "command", "command": command}]}
     if matcher:
         entry = {"matcher": matcher, **entry}
     entries.append(entry)
     changed = True
-    print(f"registered {name} in {settings_path}")
+    print(f"registered {name} for {event} in {settings_path}")
 
 if changed:
     tmp = settings_path + ".tmp"

@@ -1,0 +1,95 @@
+#!/usr/bin/env python3
+"""Record what a Claude session is doing on its tmux window.
+
+Sets the window option `@claude_state`, which `.tmux.conf` turns into a glyph
+beside the window name. It replaces `monitor-silence`, which could only say
+"this pane went quiet" and so could not tell finished from stuck from waiting
+on a permission prompt.
+
+States, by event:
+
+    SessionStart                          idle     nothing asked yet
+    UserPromptSubmit, PostToolUse(Failure) working
+    PreToolUse                            working, or waiting for the tools
+                                          that are themselves a question
+    Notification (permission, elicitation) waiting  blocked on you mid-turn
+    Stop                                  done     turn over, your move
+    StopFailure                           error    turn died (API error)
+    SessionEnd                            (option removed)
+
+Known limits: nothing fires when a permission prompt is approved, so the window
+reads `waiting` until that tool finishes. The option is per window, so two
+sessions in one window's panes overwrite each other; last event wins.
+
+Contract: any hook event JSON on stdin; never prints, always exits 0. Outside
+tmux (no TMUX_PANE) it does nothing. Registered in ~/.claude/settings.json by
+bin/install-ai.sh.
+"""
+
+import json
+import os
+import subprocess
+import sys
+
+OPTION = "@claude_state"
+
+# Tools whose whole point is to stop and ask. PreToolUse is the only event
+# that reliably fires for them before the question is on screen.
+ASKING_TOOLS = {"AskUserQuestion", "ExitPlanMode"}
+# The other notification types (idle_prompt, auth_success) are not a block:
+# idle_prompt in particular arrives a minute after Stop and must not turn a
+# finished session into a waiting one.
+BLOCKING_NOTIFICATIONS = {"permission_prompt", "elicitation_dialog"}
+
+UNSET = object()
+
+
+def state_for(event):
+    """The state an event puts the session in: a name, UNSET, or None to leave it."""
+    name = event.get("hook_event_name")
+    if name == "SessionStart":
+        return "idle"
+    if name in ("UserPromptSubmit", "PostToolUse", "PostToolUseFailure"):
+        return "working"
+    if name == "PreToolUse":
+        return "waiting" if event.get("tool_name") in ASKING_TOOLS else "working"
+    if name == "Notification":
+        if event.get("notification_type") in BLOCKING_NOTIFICATIONS:
+            return "waiting"
+        return None
+    if name == "Stop":
+        return "done"
+    if name == "StopFailure":
+        return "error"
+    if name == "SessionEnd":
+        return UNSET
+    return None
+
+
+def main():
+    pane = os.environ.get("TMUX_PANE")
+    if not pane:
+        return
+    try:
+        event = json.load(sys.stdin)
+    except (json.JSONDecodeError, ValueError):
+        return  # Never let a malformed event disturb the session.
+    if not isinstance(event, dict):
+        return
+
+    state = state_for(event)
+    if state is None:
+        return
+    # -t takes the pane id and resolves to its window, so this lands on the
+    # session's own window whichever one the client is looking at.
+    command = ["tmux", "set-option", "-w", "-t", pane]
+    command += ["-u", OPTION] if state is UNSET else [OPTION, state]
+    try:
+        subprocess.run(command, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                       timeout=2, check=False)
+    except (OSError, subprocess.SubprocessError):
+        pass  # No tmux, or a dead server: a missing glyph is the whole cost.
+
+
+if __name__ == "__main__":
+    main()

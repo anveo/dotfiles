@@ -88,6 +88,8 @@ check "runway-write-guard is registered" settings_has "$home" \
   "$commands | index(\"$home/.claude/hooks/runway-write-guard\") != null"
 check "runway-callsign is registered" settings_has "$home" \
   "$commands | index(\"$home/.claude/hooks/runway-callsign\") != null"
+check "tmux-claude-state is registered for each event it handles" settings_has "$home" \
+  "[.hooks | to_entries[] | select([.value[].hooks[].command] | index(\"$home/.claude/hooks/tmux-claude-state\") != null) | .key] | sort == [\"Notification\",\"PostToolUse\",\"PostToolUseFailure\",\"PreToolUse\",\"SessionEnd\",\"SessionStart\",\"Stop\",\"StopFailure\",\"UserPromptSubmit\"]"
 check "RTK.md is removed" test ! -e "$home/.claude/RTK.md"
 
 echo "== a second run changes nothing =="
@@ -123,8 +125,9 @@ check "the odd entry is left alone" settings_has "$home" \
 echo "== no settings.json yet =="
 home=$(new_home)
 check "install-ai.sh exits 0" run_install "$home"
-check "settings.json is created with the runway hooks" settings_has "$home" \
-  "$commands | length == 2"
+# 2 runway hooks, plus tmux-claude-state once for each of its 9 events.
+check "settings.json is created with the repo's hooks" settings_has "$home" \
+  "$commands | length == 11"
 
 echo "passed $PASS, failed $FAIL"
 [ "$FAIL" -eq 0 ]
