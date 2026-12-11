@@ -45,6 +45,23 @@ The `wta` shell function renames the window to the Linear ticket it parses out o
 the branch (`app-230-fix-binstubs` becomes `APP-230`); `wtr` restores automatic
 naming when it removes the worktree.
 
+**Claude state glyph**
+
+A window running Claude Code shows a Nerd Font glyph before its name. The
+`tmux-claude-state` hook (`extras/claude/hooks/`) sets the window option
+`@claude_state`; `@claude_icon` and `@claude_colour` in `.tmux.conf` draw it.
+
+| Glyph | State | Meaning |
+|-------|-------|---------|
+| cog, blue | `working` | Mid-turn |
+| bell, orange | `waiting` | Blocked on you: permission prompt, question or plan approval |
+| check, green | `done` | Turn over, your move |
+| warning, red | `error` | Turn died (API error) |
+| moon, grey | `idle` | Session open, nothing asked yet |
+
+The current window shows the glyph in its own text colour. Check any window by
+hand with `tmux show-options -w -t <window> @claude_state`.
+
 ### Panes
 
 | Key | Action |

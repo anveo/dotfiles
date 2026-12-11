@@ -26,14 +26,15 @@ if [ -e "$HOME/.claude/RTK.md" ] || [ -L "$HOME/.claude/RTK.md" ]; then
   rm -f "$HOME/.claude/RTK.md"
 fi
 
-# Hooks (the Airboss pair, see docs/airboss.md). The symlink alone would leave a
-# hook inert -- settings.json is what actually runs it -- and a guard nobody
-# wired up fails exactly the way the thing it guards against fails. So this
-# registers them too, and removes retired registrations (worktree-guard, rtk).
-# See bin/claude-settings-hooks.py.
+# Hooks: the Airboss pair (see docs/airboss.md) and tmux-claude-state, which
+# marks a session's tmux window with what it is doing. The symlink alone would
+# leave a hook inert -- settings.json is what actually runs it -- and a guard
+# nobody wired up fails exactly the way the thing it guards against fails. So
+# this registers them too, and removes retired registrations (worktree-guard,
+# rtk). See bin/claude-settings-hooks.py.
 echo "Setting up Claude hooks..."
 mkdir -p $HOME/.claude/hooks
-for hook in runway-write-guard runway-callsign; do
+for hook in runway-write-guard runway-callsign tmux-claude-state; do
   echo "ln -nfs $HOME/dotfiles/extras/claude/hooks/$hook $HOME/.claude/hooks/$hook"
   ln -nfs "$HOME/dotfiles/extras/claude/hooks/$hook" "$HOME/.claude/hooks/$hook"
 done

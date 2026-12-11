@@ -1,0 +1,110 @@
+#!/usr/bin/env python3
+"""Cases for tmux-claude-state, fed sample hook events.
+
+The hook runs with a stub `tmux` first on PATH that appends its arguments to a
+log in a temp dir, so the real tmux server is never contacted.
+
+Run it directly: ./tmux-claude-state-test
+"""
+
+import json
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+
+HOOK = os.path.join(os.path.dirname(os.path.abspath(__file__)), "tmux-claude-state")
+
+TMP = os.path.realpath(tempfile.mkdtemp())
+LOG = os.path.join(TMP, "tmux.log")
+STUB = os.path.join(TMP, "tmux")
+with open(STUB, "w", encoding="utf-8") as handle:
+    handle.write('#!/bin/sh\necho "$*" >>"$TMUX_STUB_LOG"\n')
+os.chmod(STUB, 0o755)
+
+PANE = "%7"
+SET = f"set-option -w -t {PANE} @claude_state "
+UNSET = f"set-option -w -t {PANE} -u @claude_state"
+
+CASES = [
+    # (label, event, expected tmux arguments or None for "tmux is not called")
+    ("a new session is idle", {"hook_event_name": "SessionStart"}, SET + "idle"),
+    ("a prompt starts work", {"hook_event_name": "UserPromptSubmit"}, SET + "working"),
+    ("a tool call is work",
+     {"hook_event_name": "PreToolUse", "tool_name": "Bash"}, SET + "working"),
+    ("a finished tool call is work",
+     {"hook_event_name": "PostToolUse", "tool_name": "Bash"}, SET + "working"),
+    ("a failed tool call is still work",
+     {"hook_event_name": "PostToolUseFailure", "tool_name": "Bash"}, SET + "working"),
+    ("a question tool is waiting",
+     {"hook_event_name": "PreToolUse", "tool_name": "AskUserQuestion"}, SET + "waiting"),
+    ("a plan awaiting approval is waiting",
+     {"hook_event_name": "PreToolUse", "tool_name": "ExitPlanMode"}, SET + "waiting"),
+    ("a permission prompt is waiting",
+     {"hook_event_name": "Notification", "notification_type": "permission_prompt"},
+     SET + "waiting"),
+    ("an elicitation dialog is waiting",
+     {"hook_event_name": "Notification", "notification_type": "elicitation_dialog"},
+     SET + "waiting"),
+    ("the idle reminder does not overwrite done",
+     {"hook_event_name": "Notification", "notification_type": "idle_prompt"}, None),
+    ("the end of a turn is done", {"hook_event_name": "Stop"}, SET + "done"),
+    ("a turn that died is an error", {"hook_event_name": "StopFailure"}, SET + "error"),
+    ("the end of a session removes the state", {"hook_event_name": "SessionEnd"}, UNSET),
+    ("an event it does not know is ignored", {"hook_event_name": "SubagentStop"}, None),
+]
+
+
+def run(stdin, pane=PANE, path=None):
+    """Run the hook; return (exit code, stdout, what the stub tmux was called with)."""
+    if os.path.exists(LOG):
+        os.remove(LOG)
+    env = dict(os.environ, TMUX_STUB_LOG=LOG,
+               PATH=path if path is not None else TMP + os.pathsep + os.environ["PATH"])
+    env.pop("TMUX_PANE", None)
+    if pane:
+        env["TMUX_PANE"] = pane
+    proc = subprocess.run([sys.executable, HOOK], input=stdin, capture_output=True,
+                          text=True, check=False, env=env)
+    called = None
+    if os.path.exists(LOG):
+        with open(LOG, encoding="utf-8") as handle:
+            called = handle.read().strip()
+    return proc.returncode, proc.stdout, called
+
+
+failures = 0
+total = 0
+
+
+def report(label, ok, detail):
+    global failures, total
+    total += 1
+    failures += not ok
+    print(f"{'ok  ' if ok else 'FAIL'}  {label}  ({detail})")
+
+
+for label, event, want in CASES:
+    rc, out, got = run(json.dumps(event))
+    report(label, rc == 0 and out == "" and got == want,
+           f"want {want!r}, got {got!r}, exit {rc}")
+
+rc, out, got = run(json.dumps({"hook_event_name": "Stop"}), pane=None)
+report("outside tmux, tmux is not called", rc == 0 and got is None, f"got {got!r}, exit {rc}")
+
+rc, out, got = run("not json")
+report("malformed event is ignored", rc == 0 and got is None, f"got {got!r}, exit {rc}")
+
+rc, out, got = run("[]")
+report("a JSON non-object is ignored", rc == 0 and got is None, f"got {got!r}, exit {rc}")
+
+# An empty directory as PATH: the hook must survive tmux not being installed.
+EMPTY = os.path.join(TMP, "empty")
+os.makedirs(EMPTY)
+rc, out, got = run(json.dumps({"hook_event_name": "Stop"}), path=EMPTY)
+report("a missing tmux binary is survived", rc == 0 and out == "", f"exit {rc}")
+
+shutil.rmtree(TMP)
+print(f"\n{total - failures}/{total} passed")
+sys.exit(1 if failures else 0)
