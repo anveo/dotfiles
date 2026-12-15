@@ -63,6 +63,7 @@ fi
 # defaults expect $SPACESHIP_PROMPT_DEFAULT_SUFFIX to be unset still, and
 # spaceship skips loading a stock section whose function already exists.
 source $DOTFILES/zsh/spaceship-prompt/sections/aws_vault.zsh
+source $DOTFILES/zsh/spaceship-prompt/sections/aws_sso.zsh
 # source $DOTFILES/zsh/spaceship-prompt/sections/k8s.zsh
 source $DOTFILES/zsh/spaceship-prompt/sections/op.zsh
 source $DOTFILES/zsh/spaceship-prompt/sections/subshell.zsh

@@ -41,5 +41,9 @@ check:
 	bash test/awdl_guard_test.sh
 	@echo "install-ai: Claude settings..."
 	bash test/install_ai_settings_test.sh
+	@echo "awsp (bash, zsh) and its prompt section..."
+	bash test/awsp_test.sh
+	zsh test/awsp_test.sh
+	zsh test/aws_sso_section_test.sh
 	@echo "zsh config..."
 	zsh test/zsh_config_test.sh

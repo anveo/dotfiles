@@ -82,6 +82,7 @@ SPACESHIP_RPROMPT_ORDER=(
   exit_code     # Exit code section
   exec_time     # Execution time
   awsvault
+  aws_sso
   op
   time          # Time stamps section
 )
